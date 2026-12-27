@@ -80,6 +80,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
 #stats h1{font-size:30px}
 #stats dl{display:grid;grid-template-columns:auto auto;gap:8px 28px;margin:0;font-size:18px;text-align:left}
 #stats dd{margin:0;text-align:right;color:var(--hot);font-weight:600;font-variant-numeric:tabular-nums}
+#diffs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;width:100%;max-width:420px}
+#diffs button{background:var(--panel);color:var(--fg);border:1px solid var(--line);font-size:14px;padding:10px 2px;min-height:44px}
+#diffs button[aria-pressed="true"]{background:var(--hot);border-color:var(--hot);color:#241300}
+#dinfo{font-size:13px;opacity:.8}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&display=swap">
 <div id="app">
@@ -94,6 +98,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
     <h1>HOVERGUN</h1>
     <p id="info">Nişancını seç. Ortadaki gemini koru. 6 etap, her etapta 3 bölüm (2, 4 ve 6 ekran). 2. bölümden itibaren süzülen güç küresine dokun. Mermin bitince RELOAD'a bas.</p>
     <div id="chars"></div>
+    <div id="diffs" role="group" aria-label="Zorluk"></div>
+    <p id="dinfo"></p>
     <label for="nick">3 harfli oyuncu ismin</label>
     <input id="nick" maxlength="3" autocomplete="off" spellcheck="false" placeholder="ABC">
     <button id="go">Ateşe başla</button>
@@ -147,6 +153,17 @@ let who=0,pick=null,pickT=0,freeze=0,msg='',msgT=0;
 CHARS.forEach((c,i)=>{const b=document.createElement('button');b.type='button';
  b.innerHTML='<img src="'+c.img+'" alt="'+c.name+'">'+'<b>'+c.name+'</b><span>'+c.role+'</span><small>İlk: '+POW[c.pw[0]].t+'<br>Sonra: '+POW[c.pw[1]].t+'</small>';
  b.onclick=()=>choose(i);$('chars').append(b)});
+// Zorluk: doğuş aralığı, hız, hasar, doldurma süresi, güç sıklığı ve skor çarpanı
+const DIFFS=[
+ {name:'Kolay',gap:1.5,speed:.8,dmg:5,reload:.6,power:9,mul:.5,info:'Makineler seyrek ve yavaş. Skor yarıya iner.'},
+ {name:'Normal',gap:1,speed:1,dmg:8,reload:1,power:12,mul:1,info:'Standart oyun. Skor olduğu gibi yazılır.'},
+ {name:'Zor',gap:.8,speed:1.15,dmg:10,reload:1.2,power:14,mul:1.5,info:'Daha kalabalık ve hızlı. Skor 1,5 katı.'},
+ {name:'İmkansız',gap:.62,speed:1.3,dmg:12,reload:1.5,power:16,mul:2,info:'Neredeyse hiç hata affetmez. Skor 2 katı.'}];
+let diff=1;
+const D=()=>DIFFS[diff],pts=x=>Math.round(x*D().mul);
+function setDiff(i){diff=DIFFS[i]?i:1;[...$('diffs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===diff));$('dinfo').textContent=D().info;try{localStorage.setItem('hg-diff',diff)}catch(e){}}
+DIFFS.forEach((d,i)=>{const b=document.createElement('button');b.type='button';b.textContent=d.name;b.onclick=()=>setDiff(i);$('diffs').append(b)});
+{let v=null;try{v=localStorage.getItem('hg-diff')}catch(e){}setDiff(v===null?1:+v)}
 function choose(i){who=CHARS[i]?i:0;[...$('chars').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===who));try{localStorage.setItem('hg-char',who)}catch(e){}}
 {let v=0;try{v=+localStorage.getItem('hg-char')||0}catch(e){}choose(v)}
 let blasts=[],shake=0;
@@ -161,7 +178,7 @@ function drawBlasts(){g.save();for(const b of blasts){const k=b.t/.8,e=1-Math.po
 function note(t){msg=t;msgT=2.2}
 function newPick(){const c=CHARS[who];pick={kind:TOTAL()>=4&&Math.random()<.5?c.pw[1]:c.pw[0],p:Math.random()*n|0,life:7,ph:Math.random()*7}}
 function pickPos(){const r=panel(pick.p),m=Math.min(r.w,r.h),a=time*.9+pick.ph;return{x:r.x+r.w/2+Math.cos(a)*m*.3,y:r.y+r.h/2+Math.sin(a*1.7)*m*.24,s:Math.max(17,m*.075)}}
-function use(k){if(k==='freeze')freeze=2;else if(k==='super'){score+=drones.length*10;run.kills+=drones.length;all.kills+=drones.length;run.shots+=drones.length;all.shots+=drones.length;drones=[];for(let i=0;i<n;i++){const q=panel(i);explode(q.x+q.w/2,q.y+q.h/2,Math.min(q.w,q.h)*.22)}}else hull=Math.min(100,hull+30);note(POW[k].t+'!');beep(1500,.5,'triangle',.1)}
+function use(k){if(k==='freeze')freeze=2;else if(k==='super'){score+=pts(drones.length*10);run.kills+=drones.length;all.kills+=drones.length;run.shots+=drones.length;all.shots+=drones.length;drones=[];for(let i=0;i<n;i++){const q=panel(i);explode(q.x+q.w/2,q.y+q.h/2,Math.min(q.w,q.h)*.22)}}else hull=Math.min(100,hull+30);note(POW[k].t+'!');beep(1500,.5,'triangle',.1)}
 const LINES={
  start:['Taret başına! Geliyorlar.'],
  miss:['Nereye ateş ediyorsun?! Mermi bedava mı sandın?','Boşluğu vurmayı bırak, makineleri vur!','Gözünü aç nişancı! Hepsi ıska!'],
@@ -179,7 +196,7 @@ function tally(k){run[k]++;all[k]++}
 // Mermi: 80'lik şarjör, sınırsız yedek
 let ammo=80,reloading=0;
 function ammoHud(){$('ammo').textContent=reloading>0?'··':ammo;$('gunbar').classList.toggle('empty',ammo===0&&reloading<=0)}
-function reload(){if(!running||paused||inStats||dying>0||reloading>0||ammo===80)return;reloading=1;tally('reloads');beep(300,.12,'square',.06);ammoHud()}
+function reload(){if(!running||paused||inStats||dying>0||reloading>0||ammo===80)return;reloading=D().reload;tally('reloads');beep(300,.12,'square',.06);ammoHud()}
 $('reload').onclick=reload;
 addEventListener('keydown',e=>{if(e.key.toLowerCase()==='r'&&e.target!==$('nick'))reload()});
 // Ses: rock müzik (tarayıcıda üretilir) ve kaptanın kayıtlı sesi
@@ -226,7 +243,7 @@ function start(){
  nick=v;$('nick').value=v;keep('hg-nick',v);paused=false;$('pause').disabled=false;
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  drones=[];fx=[];pick=null;pickT=1;blasts=[];shake=0;freeze=msgT=0;stage=1;lt=20;gap=0;dying=0;$('end').hidden=true;score=0;hull=100;time=0;level=1;n=2;spawnT=1.2;misses=hits=idle=0;lastSay=0;size();run={kills:0,shots:0,reloads:0};all={kills:0,shots:0,reloads:0};inStats=false;$('stats').hidden=true;ammo=80;reloading=0;warned=rushed=0;beatN=0;ammoHud();for(const k in CLIPS)if(ac)decode(k).catch(()=>{});shout('start');$('cover').hidden=true;running=true;last=performance.now();hud()}
-function spawn(){drones.push({p:Math.random()*n|0,a:Math.random()*Math.PI*2,z:0,t:0,sp:SPEED[level-1]*(.85+Math.random()*.3)+(stage-1)*.009,ph:Math.random()*7})}
+function spawn(){drones.push({p:Math.random()*n|0,a:Math.random()*Math.PI*2,z:0,t:0,sp:SPEED[level-1]*(.85+Math.random()*.3)*D().speed+(stage-1)*.009,ph:Math.random()*7})}
 // Her ekranın merkezi gemi: makine dış çemberden gelir, merkeze yaklaştıkça büyür
 function pos(d){const r=panel(d.p),m=Math.min(r.w,r.h),dist=m*.45*(1-d.z),sway=Math.sin(d.t*3+d.ph)*m*.09*Math.min(1,(1-d.z)*1.6),c=Math.cos(d.a),n2=Math.sin(d.a);
  return{x:r.x+r.w/2+c*dist-n2*sway,y:r.y+r.h/2+n2*dist+c*sway,s:m*(.035+d.z*d.z*.11),tilt:Math.cos(d.t*3+d.ph)*.45}}
@@ -262,7 +279,7 @@ cv.addEventListener('pointerdown',e=>{
  ammo--;tally('shots');ammoHud();
  let best=-1,bd=1e9;drones.forEach((d,i)=>{const q=pos(d),k=Math.hypot(q.x-x,q.y-y);if(k<Math.max(24,q.s*1.3)&&k<bd){bd=k;best=i}});
  fx.push({x,y,t:0,hit:best>=0});beep(880,.08,'square',.04);
- if(best>=0){const d=drones.splice(best,1)[0];score+=10+Math.round((1-d.z)*10);tally('kills');hits++;misses=0;beep(220,.18,'sawtooth',.08);if(hits%12===0)say('good')}
+ if(best>=0){const d=drones.splice(best,1)[0];score+=pts(10+Math.round((1-d.z)*10));tally('kills');hits++;misses=0;beep(220,.18,'sawtooth',.08);if(hits%12===0)say('good')}
  else{hits=0;if(++misses>=3){say('miss');misses=0}}
  hud()});
 function drone(q,d){const L=LOOKS[stage-1],c=d.z>.7?'#ff5a6e':L.c,s=q.s;const out=Math.atan2(Math.sin(d.a),Math.cos(d.a));g.save();g.translate(q.x,q.y);g.fillStyle=c;g.globalAlpha=.4;for(let k=1;k<4;k++){const e=s*(1.1+k*.75),j=out+Math.sin(d.t*5+k*2+d.ph)*.3,px=Math.cos(j)*e,py=Math.sin(j)*e,t=s*(.5-k*.1);g.beginPath();g.moveTo(px,py-t);g.lineTo(px+t,py+t*.7);g.lineTo(px-t,py+t*.7);g.fill()}g.globalAlpha=1;g.rotate(q.tilt);g.strokeStyle=c;g.lineWidth=Math.max(1,s*.09);
@@ -390,21 +407,21 @@ $('nick').oninput=e=>{if(!e.isComposing){e.target.value=clean(e.target.value)}e.
 function over(win){if(!running)return;running=false;dying=0;$('pause').disabled=true;$('paused').hidden=true;
  const best=Math.max(0,...Object.values((load('hg-scores',{}).p||{})).map(e=>e.a?e.a.s:0));
  shout(win?'win':score<300?'bad':'lose',!win);
- $('end').classList.toggle('win',!!win);$('etitle').textContent=win?'ZAFER!':'GAME OVER';$('ewho').textContent=nick+' · '+CHARS[who].name;$('escore').textContent=score;
+ $('end').classList.toggle('win',!!win);$('etitle').textContent=win?'ZAFER!':'GAME OVER';$('ewho').textContent=nick+' · '+CHARS[who].name+' · '+D().name;$('escore').textContent=score;
  $('einfo').textContent='Ulaştığın yer: '+stage+'. etap, '+level+'. bölüm. Vurduğun makine: '+all.kills+', isabet: %'+rate(all)+'. '+(score>best?'Yeni rekor!':'Rekorun: '+best);
  $('end').hidden=false;$('again').disabled=$('menu').disabled=true;setTimeout(()=>$('again').disabled=$('menu').disabled=false,1500);
  record(nick,score)}
 // Gemi düşünce önce patlamalar görünür, sonra GAME OVER ekranı gelir
 function crash(){dying=1.8;drones=[];pick=null;freeze=0;note('GEMİ DÜŞTÜ!');msgT=1.8;say('low',true);$('pause').disabled=true;
  for(let i=0;i<n;i++){const q=panel(i);explode(q.x+q.w/2,q.y+q.h/2,Math.min(q.w,q.h)*.3)}}
-function nextLevel(){score+=100;drones=[];pick=null;pickT=1;freeze=0;
+function nextLevel(){score+=pts(100);drones=[];pick=null;pickT=1;freeze=0;
  if(level===3&&stage===6){over(true);return}
  if(level===3){showStats();return}
  let t;{level++;hull=Math.min(100,hull+25);t='BÖLÜM '+level}
  if(TOTAL()===2||TOTAL()===4)t+=' · YENİ GÜÇ';
  n=level*2;lt=DUR();gap=3;note(t);msgT=3;say('level',true);beep(1200,.5,'triangle',.1);hud()}
 function showStats(){inStats=true;hush();$('pause').disabled=true;
- $('stitle').textContent=stage+'. ETAP TEMİZ';$('skills').textContent=run.kills;$('srate').textContent='%'+rate(run);$('sshots').textContent=run.shots;$('sreload').textContent=run.reloads;$('shull').textContent='%'+hull;$('sscore').textContent=score;
+ $('stitle').textContent=stage+'. ETAP TEMİZ · '+D().name.toLocaleUpperCase('tr');$('skills').textContent=run.kills;$('srate').textContent='%'+rate(run);$('sshots').textContent=run.shots;$('sreload').textContent=run.reloads;$('shull').textContent='%'+hull;$('sscore').textContent=score;
  $('snext').textContent='Sırada: '+(stage+1)+'. etap, yeni düşman.';$('stats').hidden=false;$('cont').disabled=true;setTimeout(()=>$('cont').disabled=false,1000);shout('clear')}
 $('cont').onclick=()=>{if(!inStats)return;inStats=false;$('stats').hidden=true;stage++;level=1;hull=100;warned=rushed=0;run={kills:0,shots:0,reloads:0};ammo=80;reloading=0;ammoHud();
  n=level*2;lt=DUR();gap=2.5;pickT=1;last=performance.now();$('pause').disabled=false;let t=stage+'. ETAP · YENİ DÜŞMAN';if(TOTAL()===4)t+=' · YENİ GÜÇ';note(t);msgT=2.5;shout('s'+stage);hud()}
@@ -416,9 +433,9 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-(last||
   if(dying>0){dying-=dt;if(dying<=0)over()}
   else if(gap>0){gap-=dt;idle=0;spawnT=.8}
   else{idle+=dt;if(freeze<=0){spawnT-=dt;lt-=dt}freeze=Math.max(0,freeze-dt);$('clock').textContent=clockText(lt);
-   if(TOTAL()>=2){if(pick){pick.life-=dt;if(pick.life<=0)pick=null}else if((pickT-=dt)<=0){newPick();pickT=12}}
-   if(spawnT<=0){spawn();spawnT=RATE[level-1]*(1-(stage-1)*.06)}
-   for(let i=drones.length-1;i>=0;i--){const d=drones[i];if(freeze>0){idle=0;continue}d.t+=dt;d.z+=d.sp*dt;if(d.z>=1){drones.splice(i,1);hull=Math.max(0,hull-8);beep(90,.35,'sawtooth',.14);if(hull<=32&&!warned){warned=1;shout('low',true)}else say(hull<=32?'low':'hit');hud()}}
+   if(TOTAL()>=2){if(pick){pick.life-=dt;if(pick.life<=0)pick=null}else if((pickT-=dt)<=0){newPick();pickT=D().power}}
+   if(spawnT<=0){spawn();spawnT=RATE[level-1]*(1-(stage-1)*.06)*D().gap}
+   for(let i=drones.length-1;i>=0;i--){const d=drones[i];if(freeze>0){idle=0;continue}d.t+=dt;d.z+=d.sp*dt;if(d.z>=1){drones.splice(i,1);hull=Math.max(0,hull-D().dmg);beep(90,.35,'sawtooth',.14);if(hull<=32&&!warned){warned=1;shout('low',true)}else say(hull<=32?'low':'hit');hud()}}
    if(idle>3.5&&drones.length){say('idle');idle=0}
    if(level===3&&lt<=6&&!rushed&&hull>0){rushed=1;shout('rush',true)}
    if(hull<=0)crash();else if(lt<=0)nextLevel()}}
