@@ -105,6 +105,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
 .item button:disabled{opacity:.4}
 .item.off{opacity:.55}
 #net{font-size:12px;opacity:.7}
+#goal,#egoal{font-size:14px;color:var(--hot);white-space:pre-line}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&display=swap">
 <div id="app">
@@ -125,12 +126,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
     <input id="nick" maxlength="3" autocomplete="off" spellcheck="false" placeholder="ABC">
     <button id="go">Ateşe başla</button>
     <div class="menurow"><button id="hangar" class="ghost">Hangar</button><button id="quests" class="ghost">Görevler</button><button id="board" class="ghost">Sıralama</button></div>
+    <p id="goal"></p>
   </div>
   <div id="end" class="screen" hidden>
     <h1 id="etitle">GAME OVER</h1>
     <p id="ewho"></p>
     <div id="escore">0</div>
     <p id="einfo"></p>
+    <p id="egoal"></p>
     <button id="again" disabled>Tekrar dene</button>
     <button id="menu" class="ghost" disabled>Ana menü</button>
   </div>
@@ -154,7 +157,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
   </div>
   <div id="ranks" class="screen" hidden>
     <h1>SIRALAMA</h1>
-    <div class="tabs"><button data-p="d">Bugün</button><button data-p="w">Bu hafta</button><button data-p="m">Bu ay</button><button data-p="a">Tüm zamanlar</button></div>
+    <div class="tabs dtabs" role="group" aria-label="Zorluk"></div>
+    <div class="tabs ptabs"><button data-p="d">Bugün</button><button data-p="w">Bu hafta</button><button data-p="m">Bu ay</button><button data-p="a">Tüm zamanlar</button></div>
     <ol id="list"></ol>
     <p id="mine"></p>
     <p id="net"></p>
@@ -220,19 +224,22 @@ function say(k,force){if(!force&&time-lastSay<2.6)return;lastSay=time;const a=LI
 function beep(f,d,type,v){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f/3,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(a).connect(ac.destination);o.start(t);o.stop(t+d)}
 // Kalıcı ilerleme (bu cihazda): parça, yükseltmeler, rozetler, günlük görevler
 const UPS=[{k:'mag',name:'Şarjör',info:'Seviye başına +10 mermi'},{k:'rel',name:'Reload',info:'Seviye başına %10 daha hızlı'},{k:'arm',name:'Gövde zırhı',info:'Seviye başına %6 daha az hasar'},{k:'orb',name:'Güç küresi',info:'Seviye başına %8 daha sık'}];
-const COST=[20,40,70,110,160];
+const COST=[10,25,45,70,100];
 const RANKS=[[0,'Çaylak'],[100,'Nişancı'],[400,'Keskin Nişancı'],[1000,'Usta Nişancı'],[2500,'Baş Nişancı']];
 const BADGES=[['boss','Dev Avcısı','İlk dev makineyi indir'],['combo','Seri Katil Makine','25 seri yap'],['stage3','Tünelin Yarısı','3. etabı temizle'],['sharp','Iskasız El','Bir etabı en az %90 isabetle bitir'],['hundred','Yüzlük','Tek oyunda 100 makine vur'],['hard','Demir Sinir','Zor veya İmkansız\'da etap temizle'],['win','Zion Yolu Açık','Oyunu bitir']];
 BADGES[1][1]='Durdurulamaz';BADGES[6][1]='Tünelden Çıkış';
-const MISSIONS=[{t:'kill',n:60,text:'60 makine vur'},{t:'kill',n:150,text:'150 makine vur'},{t:'combo',n:15,text:'15 seri yap'},{t:'combo',n:30,text:'30 seri yap'},{t:'boss',n:1,text:'1 dev makine indir'},{t:'boss',n:2,text:'2 dev makine indir'},{t:'stage',n:2,text:'2 etap temizle'},{t:'armor',n:15,text:'15 zırhlı makine indir'},{t:'split',n:10,text:'10 bölünen makine indir'}];
+const MISSIONS=[
+ [{t:'kill',n:30,r:20,text:'30 makine vur'},{t:'kill',n:45,r:20,text:'45 makine vur'},{t:'game',n:3,r:20,text:'3 oyun oyna'}],
+ [{t:'combo',n:12,r:30,text:'Iskalamadan 12 seri yap'},{t:'kill',n:100,r:30,text:'100 makine vur'},{t:'combo',n:18,r:30,text:'Iskalamadan 18 seri yap'}],
+ [{t:'boss',n:1,r:50,text:'1 dev makine indir'},{t:'armor',n:8,r:50,text:'8 zırhlı makine indir'},{t:'stage',n:1,r:50,text:'1 etap temizle'}]];
 let prof=null;
 function profile(){if(!prof){let v=null;try{v=JSON.parse(localStorage.getItem('hg-profile'))}catch(e){}prof=Object.assign({parts:0,kills:0,up:{},badges:{},day:'',prog:[0,0,0],done:[0,0,0]},v||{})}
- const d=new Date().toDateString();if(prof.day!==d){prof.day=d;prof.prog=[0,0,0];prof.done=[0,0,0]}return prof}
+ const d='2 '+new Date().toDateString();if(prof.day!==d){prof.day=d;prof.prog=[0,0,0];prof.done=[0,0,0]}return prof}
 function saveProf(){try{localStorage.setItem('hg-profile',JSON.stringify(profile()))}catch(e){}}
-function today(){const d=new Date(),x=d.getFullYear()*372+d.getMonth()*31+d.getDate();return[0,1,2].map(i=>MISSIONS[(x*[1,1,1][i]+i*3)%MISSIONS.length])}
+function today(){const d=new Date(),x=d.getFullYear()*372+d.getMonth()*31+d.getDate();return MISSIONS.map((m,i)=>m[(x+i)%m.length])}
 const lv=k=>profile().up[k]||0,rankName=()=>RANKS.filter(x=>profile().kills>=x[0]).pop()[1];
 function badge(k){const p=profile();if(p.badges[k])return;p.badges[k]=1;p.parts+=15;saveProf();note('ROZET: '+BADGES.find(b=>b[0]===k)[1]);msgT=2.5}
-function mission(t,v){const p=profile();today().forEach((m,i)=>{if(m.t!==t||p.done[i])return;p.prog[i]=t==='combo'?Math.max(p.prog[i],v):p.prog[i]+v;if(p.prog[i]>=m.n){p.done[i]=1;p.parts+=30;saveProf();note('GÖREV TAMAM · +30 PARÇA');msgT=2.5}})}
+function mission(t,v){const p=profile();today().forEach((m,i)=>{if(m.t!==t||p.done[i])return;p.prog[i]=t==='combo'?Math.max(p.prog[i],v):p.prog[i]+v;if(p.prog[i]>=m.n){p.done[i]=1;p.parts+=m.r;note('GÖREV TAMAM · +'+m.r+' PARÇA');msgT=2.5;beep(1300,.4,'triangle',.12)}saveProf()})}
 // Etap sonu kartları ve bu oyundaki etkileri
 let perk={mag:0,rel:1,arm:1,orb:1,combo:5},combo=0,boss=null,bossEnd=0;
 const CARDS=[['Büyük şarjör','+20 mermi',()=>perk.mag+=20],['Hızlı eller','Reload %30 kısalır',()=>perk.rel*=.7],['Kalın gövde','Hasar %20 azalır',()=>perk.arm*=.8],['Seri ustası','Puan çarpanı daha çabuk artar',()=>perk.combo=Math.max(3,perk.combo-1)],['Güç mıknatısı','Güç küresi %25 daha sık',()=>perk.orb*=.75],['Gemi parçası','Hemen +40 parça kazan',()=>{profile().parts+=40;saveProf()}]];
@@ -241,7 +248,7 @@ const comboMul=()=>Math.min(3,1+Math.floor(combo/perk.combo)*.5);
 function comboHud(){$('combo').textContent=combo>=perk.combo?'SERİ '+combo+' · x'+String(comboMul()).replace('.',','):''}
 // Bir makine tamamen düştüğünde
 function killed(d){d.dead=1;drones.splice(drones.indexOf(d),1);tally('kills');profile().kills++;mission('kill',1);
- if(all.kills===100)badge('hundred');
+ if(all.kills>=100)badge('hundred');
  if(d.type==='armor')mission('armor',1);
  if(d.type==='split'){mission('split',1);for(const k of[-.45,.45])drones.push({p:d.p,a:d.a+k,z:Math.max(0,d.z-.16),t:d.t,sp:d.sp*1.05,ph:Math.random()*7,type:'mini',hp:1,size:.7})}
  if(d.boss){const q=pos(d),m=Math.min(W,H);score+=pts(500*stage);for(let i=0;i<5;i++)explode(q.x+(Math.random()-.5)*m*.4,q.y+(Math.random()-.5)*m*.4,m*.16);drones=[];boss=null;bossEnd=1.8;note('ANA MAKİNE DÜŞTÜ!');msgT=1.8;mission('boss',1);badge('boss')}}
@@ -450,21 +457,23 @@ function draw(){g.clearRect(0,0,W,H);g.save();if(shake>0&&!paused)g.translate((M
 const day=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function keys(){const d=new Date(),mon=new Date(d);mon.setDate(d.getDate()-(d.getDay()+6)%7);return{d:day(d),w:day(mon),m:day(d).slice(0,7),a:'all'}}
 const load=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}},keep=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let db=null,uid=null,remote=null,nick='',tab='d';
-function merge(doc,name,sc){const out=JSON.parse(JSON.stringify(doc||{})),p=out.p||(out.p={}),e=p[name]||(p[name]={}),k=keys();for(const t in k)if(!e[t]||e[t].k!==k[t]||sc>e[t].s)e[t]={k:k[t],s:sc};return out}
+let db=null,uid=null,remote=null,nick='',tab='d',rdiff=1;
+const skey=(name,df)=>df===1?name:name+'~'+df;
+function merge(doc,name,sc,df){name=skey(name,df);const out=JSON.parse(JSON.stringify(doc||{})),p=out.p||(out.p={}),e=p[name]||(p[name]={}),k=keys();for(const t in k)if(!e[t]||e[t].k!==k[t]||sc>e[t].s)e[t]={k:k[t],s:sc};return out}
 function rows(){const k=keys(),docs={...(remote||{})},local=load('hg-scores',null);
  if(local&&!remote)docs.local=local;
- const out=[];for(const id in docs)for(const name in (docs[id].p||{})){const e=docs[id].p[name][tab];if(e&&e.k===k[tab])out.push({name,s:+e.s||0,me:name===nick&&(id===uid||id==='local')})}
+ const out=[];for(const id in docs)for(const key in (docs[id].p||{})){const [name,df='1']=key.split('~'),e=docs[id].p[key][tab];if(+df===rdiff&&e&&e.k===k[tab])out.push({name,s:+e.s||0,me:name===nick&&(id===uid||id==='local')})}
  return out.sort((a,b)=>b.s-a.s)}
 function row(x,i){const li=document.createElement('li');if(x.me)li.className='me';for(const t of[(i+1)+'.',String(x.name).slice(0,3),x.s]){const e=document.createElement('span');e.textContent=t;li.append(e)}return li}
 function board(){const all=rows(),top=tab==='a'?3:10,i=all.findIndex(x=>x.me);
  $('list').replaceChildren(...all.slice(0,top).map(row));
  $('mine').textContent=!all.length?'Henüz skor yok. İlk rekoru sen yaz.':i<0?'Bu listede henüz skorun yok.':'Senin yerin: '+(i+1)+'. / '+all.length+' oyuncu';
  $('net').textContent=netNote;
- document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===tab))}
-async function record(name,sc){if(sc<=0)return;keep('hg-scores',merge(load('hg-scores',null),name,sc));
- if(db&&uid)try{const ref=db.doc('scores/'+uid),snap=await ref.get();if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;await ref.set(merge(snap.exists?snap.data():null,name,sc))}catch(e){$('say').textContent='Skorun ortak tabloya yazılamadı, bu cihazda saklandı.'}
- await fbRecord(name,sc);if(!$('ranks').hidden)board()}
+ [...document.querySelector('.dtabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===rdiff));
+ document.querySelectorAll('.ptabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===tab))}
+async function record(name,sc,df){if(sc<=0)return;keep('hg-scores',merge(load('hg-scores',null),name,sc,df));
+ if(db&&uid)try{const ref=db.doc('scores/'+uid),snap=await ref.get();if(!snap.exists&&snap.metadata&&snap.metadata.fromCache)return;await ref.set(merge(snap.exists?snap.data():null,name,sc,df))}catch(e){$('say').textContent='Skorun ortak tabloya yazılamadı, bu cihazda saklandı.'}
+ await fbRecord(name,sc,df);if(!$('ranks').hidden)board()}
 (async()=>{try{if(!window.claude)return;const u=await claude.use('user'),d=await claude.use('db');uid=u?await u.id():null;if(!d||!uid)return;db=d;
  d.collection('scores').onSnapshot(q=>{remote={};q.docs.forEach(x=>remote[x.id]=x.data());if(!$('ranks').hidden)board()},()=>{remote=null})}catch(e){}})();
 // Ortak sıralama (GitHub adresindeki oyun): Firebase'e doğrudan web isteğiyle bağlanır
@@ -480,8 +489,8 @@ const fbDoc=d=>{try{const o=JSON.parse(d.fields.j.stringValue);return o&&typeof 
 async function fbRead(){const out={};let page='';for(let i=0;i<5;i++){const x=await fbFetch(FB_DOCS+'?pageSize=300'+(page?'&pageToken='+page:''));if(!x.ok)throw new Error('okuma '+x.status);const d=await x.json();for(const q of d.documents||[])out[q.name.split('/').pop()]=fbDoc(q);if(!(page=d.nextPageToken))break}return out}
 async function fbSync(){if(window.claude)return;netNote='Ortak sıralama yükleniyor…';if(!$('ranks').hidden)board();
  try{try{await fbSign()}catch(e){}remote=await fbRead();netNote='Ortak sıralama'}catch(e){remote=null;netNote='Bağlantı yok: yalnızca bu cihazın skorları.'}if(!$('ranks').hidden)board()}
-async function fbRecord(name,sc){if(window.claude)return;try{const a=await fbSign(),url=FB_DOCS+'/'+a.id,x=await fbFetch(url);if(!x.ok&&x.status!==404)throw new Error('okuma '+x.status);
-  const old=x.ok?fbDoc(await x.json()):null,w=await fbFetch(url,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.token},body:JSON.stringify({fields:{j:{stringValue:JSON.stringify(merge(old,name,sc))}}})});
+async function fbRecord(name,sc,df){if(window.claude)return;try{const a=await fbSign(),url=FB_DOCS+'/'+a.id,x=await fbFetch(url);if(!x.ok&&x.status!==404)throw new Error('okuma '+x.status);
+  const old=x.ok?fbDoc(await x.json()):null,w=await fbFetch(url,{method:'PATCH',headers:{'Content-Type':'application/json',Authorization:'Bearer '+a.token},body:JSON.stringify({fields:{j:{stringValue:JSON.stringify(merge(old,name,sc,df))}}})});
   if(!w.ok)throw new Error('yazma '+w.status);await fbSync()}catch(e){$('say').textContent='Skorun ortak tabloya yazılamadı, bu cihazda saklandı.'}}
 fbSync();
 let paused=false;
@@ -490,29 +499,34 @@ $('pause').onclick=()=>pause(!paused);$('resume').onclick=()=>pause(false);
 $('quit').onclick=()=>{paused=false;over()};
 addEventListener('keydown',e=>{if(e.key==='Escape'||(e.key.toLowerCase()==='p'&&e.target!==$('nick')))pause(!paused)});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)});
+function goals(){const p=profile(),left=today().map((m,i)=>p.done[i]?null:'• '+m.text+' ('+Math.min(p.prog[i],m.n)+'/'+m.n+') +'+m.r).filter(Boolean);
+ const c=UPS.map(u=>COST[lv(u.k)]).filter(Boolean),min=c.length?Math.min(...c):0;
+ const t=(left.length?'Bugünkü görevler:\n'+left.join('\n'):'Bugünkü görevlerin hepsi tamam ✓')+(min?'\n'+(p.parts>=min?'Hangar: yeni yükseltme alabilirsin!':'Sıradaki yükseltmeye '+(min-p.parts)+' parça kaldı'):'');
+ $('goal').textContent=$('egoal').textContent=t}
 function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 function meta(kind){const p=profile(),box=$('mbody');box.replaceChildren();$('mtitle').textContent=kind==='hangar'?'HANGAR':'GÖREVLER';
  box.append(el('p',rankName()+' · '+p.kills+' makine · '+p.parts+' parça'));
- if(kind==='hangar'){for(const u of UPS){const l=lv(u.k),row=el('div',null,'item'),t=el('span'),b=el('button',l>=5?'TAM':COST[l]+' parça');t.append(el('b',u.name+' '+'●'.repeat(l)+'○'.repeat(5-l)),el('small',u.info));b.type='button';b.disabled=l>=5||p.parts<COST[l];
+ if(kind==='hangar'){for(const u of UPS){const l=lv(u.k),row=el('div',null,'item'),t=el('span'),b=el('button',l>=5?'TAM':p.parts<COST[l]?(COST[l]-p.parts)+' parça eksik':'AL · '+COST[l]);t.append(el('b',u.name+' '+'●'.repeat(l)+'○'.repeat(5-l)),el('small',u.info));b.type='button';b.disabled=l>=5||p.parts<COST[l];
     b.onclick=()=>{p.parts-=COST[l];p.up[u.k]=l+1;saveProf();meta(kind)};row.append(t,b);box.append(row)}
-  box.append(el('p','Parça kazanmak için oyna (her 100 puan = 1), görev bitir, rozet al.'))}
- else{box.append(el('h2','Bugünün görevleri'));today().forEach((m,i)=>{const row=el('div',null,'item'),t=el('span');t.append(el('b',m.text),el('small',p.done[i]?'Tamamlandı':Math.min(p.prog[i],m.n)+' / '+m.n));row.append(t,el('em',p.done[i]?'✓':'+30'));box.append(row)});
+  box.append(el('p','Parça kazanmak için oyna (her 50 puan = 1), görev bitir, rozet al.'))}
+ else{box.append(el('h2','Bugünün görevleri'));today().forEach((m,i)=>{const row=el('div',null,'item'),t=el('span');t.append(el('b',m.text),el('small',p.done[i]?'Tamamlandı':Math.min(p.prog[i],m.n)+' / '+m.n));row.append(t,el('em',p.done[i]?'✓':'+'+m.r));box.append(row)});
   box.append(el('h2','Rozetler'));for(const [k,name,info] of BADGES){const row=el('div',null,'item'+(p.badges[k]?'':' off')),t=el('span');t.append(el('b',name),el('small',info));row.append(t,el('em',p.badges[k]?'★':'☆'));box.append(row)}
   const nx=RANKS.find(x=>x[0]>p.kills);box.append(el('p',nx?'Sıradaki rütbe: '+nx[1]+' ('+(nx[0]-p.kills)+' makine kaldı)':'En yüksek rütbedesin.'))}
  $('meta').hidden=false}
-$('hangar').onclick=()=>meta('hangar');$('quests').onclick=()=>meta('quests');$('mback').onclick=()=>$('meta').hidden=true;
-$('board').onclick=()=>{$('ranks').hidden=false;board();fbSync()};$('back').onclick=()=>$('ranks').hidden=true;
-document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.p;board()});
+$('hangar').onclick=()=>meta('hangar');$('quests').onclick=()=>meta('quests');$('mback').onclick=()=>{$('meta').hidden=true;goals()};goals();
+DIFFS.forEach((d,i)=>{const b=el('button',d.name);b.type='button';b.onclick=()=>{rdiff=i;board()};document.querySelector('.dtabs').append(b)});
+$('board').onclick=()=>{rdiff=diff;$('ranks').hidden=false;board();fbSync()};$('back').onclick=()=>$('ranks').hidden=true;
+document.querySelectorAll('.ptabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.p;board()});
 const clean=v=>v.toLocaleUpperCase('tr').replace(/[^A-ZÇĞİÖŞÜ0-9]/g,'').slice(0,3);
 $('nick').value=nick=clean(String(load('hg-nick','')));
 $('nick').oninput=e=>{if(!e.isComposing){e.target.value=clean(e.target.value)}e.target.placeholder='ABC'};
-function over(win){if(!running)return;running=false;boss=null;const earned=Math.floor(score/100);profile().parts+=earned;saveProf();dying=0;$('pause').disabled=true;$('paused').hidden=true;
- const best=Math.max(0,...Object.values((load('hg-scores',{}).p||{})).map(e=>e.a?e.a.s:0));
+function over(win){if(!running)return;running=false;boss=null;mission('game',1);const earned=Math.floor(score/50);profile().parts+=earned;saveProf();dying=0;$('pause').disabled=true;$('paused').hidden=true;
+ const best=Math.max(0,...Object.entries((load('hg-scores',{}).p||{})).filter(([key])=>+(key.split('~')[1]||1)===diff).map(([,e])=>e).map(e=>e.a?e.a.s:0));
  shout(win?'win':score<300?'bad':'lose',!win);
  $('end').classList.toggle('win',!!win);$('etitle').textContent=win?'ZAFER!':'GAME OVER';$('ewho').textContent=nick+' · '+CHARS[who].name+' · '+D().name;$('escore').textContent=score;
  $('einfo').textContent='+'+earned+' parça · Rütben: '+rankName()+'. Ulaştığın yer: '+stage+'. etap, '+level+'. bölüm. Vurduğun makine: '+all.kills+', isabet: %'+rate(all)+'. '+(score>best?'Yeni rekor!':'Rekorun: '+best);
  $('end').hidden=false;$('again').disabled=$('menu').disabled=true;setTimeout(()=>$('again').disabled=$('menu').disabled=false,1500);
- record(nick,score)}
+ record(nick,score,diff);goals()}
 // Gemi düşünce önce patlamalar görünür, sonra GAME OVER ekranı gelir
 function crash(){boss=null;bossEnd=0;dying=1.8;drones=[];pick=null;freeze=0;note('GEMİ DÜŞTÜ!');msgT=1.8;say('low',true);$('pause').disabled=true;
  for(let i=0;i<n;i++){const q=panel(i);explode(q.x+q.w/2,q.y+q.h/2,Math.min(q.w,q.h)*.3)}}
