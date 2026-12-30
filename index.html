@@ -105,6 +105,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
 .item button:disabled{opacity:.4}
 .item.off{opacity:.55}
 #net{font-size:12px;opacity:.7}
+#daily{background:var(--bg)}
+#daily h1{font-size:30px}
+#dweek{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:340px}
+#dweek li{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px;border:1px solid var(--line);border-radius:6px;font-size:13px}
+#dweek li b{font-size:18px;color:var(--hot)}
+#dweek li span:first-child,#dweek li span:last-child{width:auto;margin:0;text-align:center;color:inherit}
+#dweek li.got{background:var(--panel);opacity:.55}
+#dweek li.now{border-color:var(--hot);box-shadow:0 0 14px var(--hot)}
+#dweek li:last-child{grid-column:span 2}
 #goal,#egoal{font-size:14px;color:var(--hot);white-space:pre-line}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&display=swap">
@@ -149,6 +158,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
     <h1 id="mtitle"></h1>
     <div id="mbody"></div>
     <button id="mback" class="ghost">Geri</button>
+  </div>
+  <div id="daily" class="screen" hidden>
+    <h1>GÜNLÜK ÖDÜL</h1>
+    <p id="dstreak"></p>
+    <ol id="dweek"></ol>
+    <p id="dnext"></p>
+    <button id="claim">Ödülü al</button>
   </div>
   <div id="paused" class="screen" hidden>
     <h1>DURDU</h1>
@@ -502,7 +518,19 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)pause(true)
 function goals(){const p=profile(),left=today().map((m,i)=>p.done[i]?null:'• '+m.text+' ('+Math.min(p.prog[i],m.n)+'/'+m.n+') +'+m.r).filter(Boolean);
  const c=UPS.map(u=>COST[lv(u.k)]).filter(Boolean),min=c.length?Math.min(...c):0;
  const t=(left.length?'Bugünkü görevler:\n'+left.join('\n'):'Bugünkü görevlerin hepsi tamam ✓')+(min?'\n'+(p.parts>=min?'Hangar: yeni yükseltme alabilirsin!':'Sıradaki yükseltmeye '+(min-p.parts)+' parça kaldı'):'');
- $('goal').textContent=$('egoal').textContent=t}
+ const st=streakNow(),head=st.done?'🔥 '+st.n+' günlük seri\n':'';
+ $('goal').textContent=$('egoal').textContent=head+t}
+// Günlük giriş ödülü: art arda her gün büyür, bir gün atlanırsa baştan başlar
+const GIFTS=[10,15,20,25,30,40,50];
+function streakNow(){const p=profile(),y=new Date();y.setDate(y.getDate()-1);
+ if(p.last===day(new Date()))return{n:p.streak,done:true};return{n:p.last===day(y)?p.streak+1:1,done:false}}
+function daily(){const s=streakNow();if(s.done||running){return}const i=Math.min(s.n,7)-1;
+ $('dstreak').textContent=s.n+'. gün'+(s.n>1?' · serin devam ediyor!':' · seri başlıyor');
+ $('dweek').replaceChildren(...GIFTS.map((v,j)=>{const li=el('li',null,j<i?'got':j===i?'now':''),a=el('span',(j+1)+'. gün'),b=el('b',j<i?'✓':'+'+v);li.append(a,b);return li}));
+ $('dnext').textContent='Yarın gelirsen +'+GIFTS[Math.min(i+1,6)]+' parça.';
+ $('claim').textContent='Ödülü al · +'+GIFTS[i]+' parça';$('daily').hidden=false}
+$('claim').onclick=()=>{const s=streakNow(),p=profile();if(!s.done){p.streak=s.n;p.last=day(new Date());p.parts+=GIFTS[Math.min(s.n,7)-1];saveProf();try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();beep(880,.2,'triangle',.12);setTimeout(()=>beep(1320,.35,'triangle',.12),130)}catch(e){}}$('daily').hidden=true;goals()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('cover').hidden)daily()});
 function el(tag,text,cls){const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
 function meta(kind){const p=profile(),box=$('mbody');box.replaceChildren();$('mtitle').textContent=kind==='hangar'?'HANGAR':'GÖREVLER';
  box.append(el('p',rankName()+' · '+p.kills+' makine · '+p.parts+' parça'));
@@ -513,7 +541,7 @@ function meta(kind){const p=profile(),box=$('mbody');box.replaceChildren();$('mt
   box.append(el('h2','Rozetler'));for(const [k,name,info] of BADGES){const row=el('div',null,'item'+(p.badges[k]?'':' off')),t=el('span');t.append(el('b',name),el('small',info));row.append(t,el('em',p.badges[k]?'★':'☆'));box.append(row)}
   const nx=RANKS.find(x=>x[0]>p.kills);box.append(el('p',nx?'Sıradaki rütbe: '+nx[1]+' ('+(nx[0]-p.kills)+' makine kaldı)':'En yüksek rütbedesin.'))}
  $('meta').hidden=false}
-$('hangar').onclick=()=>meta('hangar');$('quests').onclick=()=>meta('quests');$('mback').onclick=()=>{$('meta').hidden=true;goals()};goals();
+$('hangar').onclick=()=>meta('hangar');$('quests').onclick=()=>meta('quests');$('mback').onclick=()=>{$('meta').hidden=true;goals()};goals();daily();
 DIFFS.forEach((d,i)=>{const b=el('button',d.name);b.type='button';b.onclick=()=>{rdiff=i;board()};document.querySelector('.dtabs').append(b)});
 $('board').onclick=()=>{rdiff=diff;$('ranks').hidden=false;board();fbSync()};$('back').onclick=()=>$('ranks').hidden=true;
 document.querySelectorAll('.ptabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.p;board()});
@@ -574,7 +602,7 @@ function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-(last||
    if(level===3&&lt<=6&&!rushed&&hull>0){rushed=1;shout('rush',true)}
    if(hull<=0)crash();else if(bossEnd>0){bossEnd-=dt;if(bossEnd<=0)finish()}else if(lt<=0&&!boss){if(level===3)startBoss();else finish()}}}
  if(W)draw()}
-$('go').onclick=start;$('again').onclick=start;$('menu').onclick=()=>{$('end').hidden=true;$('cover').hidden=false};
+$('go').onclick=start;$('again').onclick=start;$('menu').onclick=()=>{$('end').hidden=true;$('cover').hidden=false;goals();daily()};
 size();requestAnimationFrame(loop);
 </script>
 </body>
