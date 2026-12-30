@@ -245,9 +245,9 @@ function killed(d){d.dead=1;drones.splice(drones.indexOf(d),1);tally('kills');pr
  if(d.type==='armor')mission('armor',1);
  if(d.type==='split'){mission('split',1);for(const k of[-.45,.45])drones.push({p:d.p,a:d.a+k,z:Math.max(0,d.z-.16),t:d.t,sp:d.sp*1.05,ph:Math.random()*7,type:'mini',hp:1,size:.7})}
  if(d.boss){const q=pos(d),m=Math.min(W,H);score+=pts(500*stage);for(let i=0;i<5;i++)explode(q.x+(Math.random()-.5)*m*.4,q.y+(Math.random()-.5)*m*.4,m*.16);drones=[];boss=null;bossEnd=1.8;note('ANA MAKİNE DÜŞTÜ!');msgT=1.8;mission('boss',1);badge('boss')}}
-function startBoss(){drones=[];pick=null;pickT=2;n=1;aim=[];gap=2.5;spawnT=2;const hp=14+stage*4;
+function startBoss(){drones=[];pick=null;pickT=2;n=1;aim=[];spawnT=2;const hp=14+stage*4;
  boss={p:0,a:-Math.PI/2+(Math.random()-.5),z:.12,t:0,sp:.045*D().speed,ph:Math.random()*7,type:'boss',boss:true,hp,max:hp,size:2.4};drones.push(boss);
- note('ANA MAKİNE GELİYOR!');msgT=2.5;say('level',true);$('say').textContent='Ana makine! Bütün ateşi ona ver!';beep(90,1.2,'sawtooth',.2);hud()}
+ intro('ANA MAKİNE GELİYOR!','Bütün ateşi ona ver');say('level',true);$('say').textContent='Ana makine! Bütün ateşi ona ver!';beep(90,1.2,'sawtooth',.2);hud()}
 function deco(q,d){const s=q.s;g.save();g.translate(q.x,q.y);
  if(d.type==='armor'&&d.hp>1){g.strokeStyle='#e8f2ff';g.lineWidth=Math.max(1.5,s*.14);g.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3+time;g.lineTo(Math.cos(a)*s,Math.sin(a)*s)}g.closePath();g.stroke()}
  if(d.type==='fast'){g.fillStyle='#ffe45c';g.rotate(Math.atan2(-Math.sin(d.a),-Math.cos(d.a)));g.beginPath();g.moveTo(s*1.5,0);g.lineTo(s*.4,-s*.55);g.lineTo(s*.4,s*.55);g.fill()}
@@ -291,7 +291,7 @@ function step16(m,t,n,len,hot){const k=n%16,root=ROOT[(n>>4)%4];
  if(k===0&&(n>>4)%4===0)hiss(m,t,.45,.22,'highpass',5000);
  if(hot&&k%4===2)osc(m,t,root*8*(k<8?1:1.189),len*2,'square',.05)}
 /*MUZIK-SON*/
-function music(){if(!ac||!soundOn||gap>0||dying>0){beatT=0;return}
+function music(){if(!ac||!soundOn||gap>0||outro>0||dying>0){beatT=0;return}
  const hot=hull<=35||lt<=6,len=60/(152+(stage-1)*6+(hot?20:0))/4;
  if(!mix)mix=rig(ac);mix.out.gain.value=voice?.14:.36;
  if(beatT<ac.currentTime)beatT=ac.currentTime+.05;
@@ -308,7 +308,7 @@ function start(){
  const v=clean($('nick').value);if(v.length<3){$('nick').value=v;$('nick').placeholder='3 harf';$('nick').focus();$('info').textContent='Önce 3 harfli oyuncu ismini yaz.';return}
  nick=v;$('nick').value=v;keep('hg-nick',v);paused=false;$('pause').disabled=false;
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
- drones=[];fx=[];pick=null;pickT=1;blasts=[];shake=0;freeze=msgT=0;stage=1;lt=20;gap=0;dying=0;$('end').hidden=true;score=0;hull=100;time=0;level=1;n=2;spawnT=1.2;misses=hits=idle=0;lastSay=0;size();run={kills:0,shots:0,reloads:0};all={kills:0,shots:0,reloads:0};inStats=false;$('stats').hidden=true;perk={mag:0,rel:1,arm:1,orb:1,combo:5};combo=0;boss=null;bossEnd=0;seen={};aim=[];ammo=MAG();reloading=0;warned=rushed=0;beatN=0;ammoHud();comboHud();for(const k in CLIPS)if(ac)decode(k).catch(()=>{});shout('start');$('cover').hidden=true;running=true;last=performance.now();hud()}
+ drones=[];fx=[];pick=null;pickT=1;blasts=[];shake=0;freeze=msgT=0;stage=1;lt=20;gap=0;dying=0;$('end').hidden=true;score=0;hull=100;time=0;level=1;n=2;spawnT=1.2;misses=hits=idle=0;lastSay=0;size();run={kills:0,shots:0,reloads:0};all={kills:0,shots:0,reloads:0};inStats=false;$('stats').hidden=true;perk={mag:0,rel:1,arm:1,orb:1,combo:5};combo=0;boss=null;bossEnd=0;seen={};aim=[];ammo=MAG();reloading=0;warned=rushed=0;beatN=0;ammoHud();comboHud();for(const k in CLIPS)if(ac)decode(k).catch(()=>{});outro=0;intro('1. ETAP · BÖLÜM 1','Gemini koru!');shout('start');$('cover').hidden=true;running=true;last=performance.now();hud()}
 let seen={};
 function spawn(){const d={p:Math.random()*n|0,a:Math.random()*Math.PI*2,z:0,t:0,sp:SPEED[level-1]*(.85+Math.random()*.3)*D().speed+(stage-1)*.009,ph:Math.random()*7,type:'normal',hp:1,size:1},x=Math.random(),T=TOTAL();
  if(!boss){if(T>=2&&x<.14){d.type='fast';d.sp*=1.4;d.size=.85}else if(T>=3&&x>=.14&&x<.26){d.type='armor';d.hp=2;d.sp*=.8;d.size=1.25}else if(T>=4&&x>=.26&&x<.35){d.type='split';d.sp*=.85;d.size=1.25}}
@@ -342,7 +342,7 @@ function ship(cx,cy,m,danger){const u=m*.0028;g.save();
  g.drawImage(hullImg,-65,-40,130,75);
  g.fillStyle=Math.sin(time*5)>0?'#ff5a6e':'#57222c';g.beginPath();g.arc(-15,-39,1.8,0,7);g.fill();g.restore()}
 cv.addEventListener('pointerdown',e=>{
- if(!running||dying>0||inStats)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;idle=0;
+ if(!running||dying>0||outro>0||gap>0||inStats)return;const b=cv.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top;idle=0;
  if(pick){const q=pickPos();if(Math.hypot(q.x-x,q.y-y)<q.s*1.8){use(pick.kind);pick=null;hud();return}}
  for(let i=0;i<n;i++){const r=panel(i);if(x>=r.x&&x<=r.x+r.w&&y>=r.y&&y<=r.y+r.h){const a=aim[i]||(aim[i]={x:.5,y:.3});a.tx=(x-r.x)/r.w;a.ty=(y-r.y)/r.h;a.x=a.tx;a.y=a.ty;a.t=time}}
  if(reloading>0)return;if(ammo<=0){beep(120,.06,'square',.08);return}
@@ -441,7 +441,7 @@ function draw(){g.clearRect(0,0,W,H);g.save();if(shake>0&&!paused)g.translate((M
   if(hot){g.strokeStyle='#ff4d5e';g.lineWidth=3;g.strokeRect(r.x+6,r.y+6,r.w-12,r.h-12)}
   g.restore()}
  drawBlasts();
- overlay();
+ overlay();drawBanner();
  for(const f of fx){const a=1-f.t/.3;g.globalAlpha=Math.max(0,a);g.strokeStyle=f.hit?'#ffd9a0':'#dbeaff';g.lineWidth=1.2;
   g.beginPath();g.moveTo(0,H);g.lineTo(f.x,f.y);g.moveTo(W,H);g.lineTo(f.x,f.y);g.stroke();
   g.beginPath();g.arc(f.x,f.y,8+f.t*(f.hit?150:50),0,7);g.stroke();g.globalAlpha=1}
@@ -516,34 +516,49 @@ function over(win){if(!running)return;running=false;boss=null;const earned=Math.
 // Gemi düşünce önce patlamalar görünür, sonra GAME OVER ekranı gelir
 function crash(){boss=null;bossEnd=0;dying=1.8;drones=[];pick=null;freeze=0;note('GEMİ DÜŞTÜ!');msgT=1.8;say('low',true);$('pause').disabled=true;
  for(let i=0;i<n;i++){const q=panel(i);explode(q.x+q.w/2,q.y+q.h/2,Math.min(q.w,q.h)*.3)}}
+// Bölüm sonu: önce kalan makineler patlar ve yazı görünür, sonraki bölüm 3-2-1 ile başlar
+let outro=0,banner=['',''],lastTick=0,lastCount=0;
+function intro(title,sub){banner=[title,sub];gap=3;msgT=0;lastCount=0}
+function finish(){outro=2.4;boss=null;bossEnd=0;
+ drones.slice(0,8).forEach(d=>{const q=pos(d);explode(q.x,q.y,q.s*2.2)});drones=[];pick=null;freeze=0;msgT=0;
+ banner=level===3?[stage+'. ETAP TEMİZ!','Harika atış, '+nick]:['BÖLÜM '+level+' TAMAMLANDI','Gövde onarılıyor'];
+ [660,880,1320].forEach((f,i)=>setTimeout(()=>beep(f,.35,'triangle',.12),i*170))}
+function drawBanner(){const cnt=outro<=0&&gap>0;if(!running||dying>0||!(outro>0||cnt))return;
+ const big=Math.min(W*.075,40),y=H/2;g.save();g.textAlign='center';g.textBaseline='middle';
+ g.fillStyle='rgba(4,8,18,.82)';g.fillRect(0,y-big*2.6,W,big*(cnt?6:4.6));
+ g.fillStyle=cnt?'#9fe8ff':'#ffd166';g.font='600 '+big+'px "Chakra Petch",sans-serif';g.fillText(banner[0],W/2,y-big*1.2,W-24);
+ g.fillStyle='#e4f4ff';g.font='400 '+big*.55+'px "Chakra Petch",sans-serif';g.fillText(banner[1],W/2,y+big*.1,W-24);
+ if(cnt){g.fillStyle='#ffd166';g.font='600 '+big*1.8+'px "Chakra Petch",sans-serif';g.fillText(String(Math.min(3,Math.ceil(gap))),W/2,y+big*1.9)}
+ g.restore()}
 function nextLevel(){boss=null;bossEnd=0;score+=pts(100);drones=[];pick=null;pickT=1;freeze=0;
  if(level===3&&stage===6){cleared();badge('win');over(true);return}
  if(level===3){showStats();return}
- let t;{level++;hull=Math.min(100,hull+25);t='BÖLÜM '+level}
- if(TOTAL()===2||TOTAL()===4)t+=' · YENİ GÜÇ';
- n=level*2;lt=DUR();gap=3;note(t);msgT=3;say('level',true);beep(1200,.5,'triangle',.1);hud()}
+ level++;hull=Math.min(100,hull+25);
+ n=level*2;lt=DUR();intro(stage+'. ETAP · BÖLÜM '+level,n+' ekran'+(TOTAL()===2||TOTAL()===4?' · YENİ GÜÇ':''));say('level',true);hud()}
 function cleared(){mission('stage',1);if(stage>=3)badge('stage3');if(run.shots>=20&&rate(run)>=90)badge('sharp');if(diff>=2)badge('hard');saveProf()}
 function showStats(){cleared();inStats=true;hush();$('pause').disabled=true;
  $('stitle').textContent=stage+'. ETAP TEMİZ · '+D().name.toLocaleUpperCase('tr');$('skills').textContent=run.kills;$('srate').textContent='%'+rate(run);$('sshots').textContent=run.shots;$('sreload').textContent=run.reloads;$('shull').textContent='%'+Math.round(hull);$('sscore').textContent=score;
  $('snext').textContent='Sırada: '+(stage+1)+'. etap, yeni düşman.';$('stats').hidden=false;$('cont').disabled=true;shout('clear');
- $('cards').replaceChildren(...CARDS.map(c=>[Math.random(),c]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(([,c])=>{const b=document.createElement('button');b.type='button';b.disabled=true;setTimeout(()=>b.disabled=false,900);const t=document.createElement('b'),i=document.createElement('span');t.textContent=c[0];i.textContent=c[1];b.append(t,i);
+ $('cards').replaceChildren(...CARDS.map(c=>[Math.random(),c]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(([,c])=>{const b=document.createElement('button');b.type='button';b.disabled=true;setTimeout(()=>b.disabled=false,1200);const t=document.createElement('b'),i=document.createElement('span');t.textContent=c[0];i.textContent=c[1];b.append(t,i);
   b.onclick=()=>{if(!$('cont').disabled)return;c[2]();b.setAttribute('aria-pressed','true');[...$('cards').children].forEach(x=>x.disabled=x!==b);$('cont').disabled=false;beep(1200,.3,'triangle',.1)};return b}))}
 $('cont').onclick=()=>{if(!inStats)return;inStats=false;$('stats').hidden=true;stage++;level=1;hull=100;warned=rushed=0;run={kills:0,shots:0,reloads:0};ammo=MAG();reloading=0;ammoHud();comboHud();
- n=level*2;lt=DUR();gap=2.5;pickT=1;last=performance.now();$('pause').disabled=false;let t=stage+'. ETAP · YENİ DÜŞMAN';if(TOTAL()===4)t+=' · YENİ GÜÇ';note(t);msgT=2.5;shout('s'+stage);hud()}
+ n=level*2;lt=DUR();pickT=1;last=performance.now();$('pause').disabled=false;intro(stage+'. ETAP · BÖLÜM 1','2 ekran · yeni düşman'+(TOTAL()===4?' · YENİ GÜÇ':''));shout('s'+stage);hud()}
 function fade(dt){msgT-=dt;shake=Math.max(0,shake-dt);blasts.forEach(b=>b.t+=dt);blasts=blasts.filter(b=>b.t<.8);fx.forEach(f=>f.t+=dt);fx=fx.filter(f=>f.t<.3)}
 function loop(now){requestAnimationFrame(loop);const dt=Math.min(.1,(now-(last||now))/1000);last=now;
  if(running&&!paused&&!inStats&&!document.hidden){time+=dt;fade(dt);
   if(reloading>0&&(reloading-=dt)<=0){ammo=MAG();beep(600,.1,'square',.07);ammoHud()}
   music();
   if(dying>0){dying-=dt;if(dying<=0)over()}
-  else if(gap>0){gap-=dt;idle=0;spawnT=.8}
+  else if(outro>0){outro-=dt;idle=0;if(outro<=0)nextLevel()}
+  else if(gap>0){const c=Math.ceil(gap);if(c!==lastCount){lastCount=c;beep(520,.15,'square',.09)}gap-=dt;idle=0;spawnT=.8;if(gap<=0)beep(1200,.4,'triangle',.12)}
   else{idle+=dt;if(freeze<=0){spawnT-=dt;lt-=dt}freeze=Math.max(0,freeze-dt);$('clock').textContent=boss?'DEV':clockText(lt);
+   {const c=Math.ceil(lt),son=!boss&&c<=5;$('clock').style.color=son?'var(--danger)':'';if(son&&c>0&&c!==lastTick){lastTick=c;beep(880,.12,'square',.08)}}
    if(TOTAL()>=2){if(pick){pick.life-=dt;if(pick.life<=0)pick=null}else if((pickT-=dt)<=0){newPick();pickT=orbTime()}}
    if(spawnT<=0&&bossEnd<=0){spawn();spawnT=RATE[level-1]*(1-(stage-1)*.06)*D().gap*(boss?2.6:1.06)}
    for(let i=drones.length-1;i>=0;i--){const d=drones[i];if(freeze>0){idle=0;continue}d.t+=dt;d.z+=d.sp*dt;if(d.z>=1){drones.splice(i,1);if(d.boss){hull=Math.max(0,hull-dmg()*4);drones.push(d);d.z=.25;shake=.5;combo=0}else hull=Math.max(0,hull-dmg());beep(90,.35,'sawtooth',.14);if(hull<=32&&!warned){warned=1;shout('low',true)}else say(hull<=32?'low':'hit');hud()}}
    if(idle>3.5&&drones.length){say('idle');idle=0}
    if(level===3&&lt<=6&&!rushed&&hull>0){rushed=1;shout('rush',true)}
-   if(hull<=0)crash();else if(bossEnd>0){bossEnd-=dt;if(bossEnd<=0)nextLevel()}else if(lt<=0&&!boss){if(level===3)startBoss();else nextLevel()}}}
+   if(hull<=0)crash();else if(bossEnd>0){bossEnd-=dt;if(bossEnd<=0)finish()}else if(lt<=0&&!boss){if(level===3)startBoss();else finish()}}}
  if(W)draw()}
 $('go').onclick=start;$('again').onclick=start;$('menu').onclick=()=>{$('end').hidden=true;$('cover').hidden=false};
 size();requestAnimationFrame(loop);
