@@ -114,6 +114,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
 #dweek li.got{background:var(--panel);opacity:.55}
 #dweek li.now{border-color:var(--hot);box-shadow:0 0 14px var(--hot)}
 #dweek li:last-child{grid-column:span 2}
+.pol{text-align:left;font-size:14px;margin:0;width:100%}
+.pol b{display:block;color:var(--holo)}
+.pol span{user-select:text;-webkit-user-select:text}
+li.tap{cursor:pointer}
+#amail{font-size:13px;user-select:text;-webkit-user-select:text}
 #goal,#egoal{font-size:14px;color:var(--hot);white-space:pre-line}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600&display=swap">
@@ -134,7 +139,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
     <label for="nick">3 harfli oyuncu ismin</label>
     <input id="nick" maxlength="3" autocomplete="off" spellcheck="false" placeholder="ABC">
     <button id="go">Ateşe başla</button>
-    <div class="menurow"><button id="hangar" class="ghost">Hangar</button><button id="quests" class="ghost">Görevler</button><button id="board" class="ghost">Sıralama</button></div>
+    <div class="menurow"><button id="hangar" class="ghost">Hangar</button><button id="quests" class="ghost">Görevler</button><button id="board" class="ghost">Sıralama</button><button id="privacy" class="ghost">Gizlilik ve iletişim</button></div>
     <p id="goal"></p>
   </div>
   <div id="end" class="screen" hidden>
@@ -178,6 +183,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
     <div class="tabs ptabs"><button data-p="d">Bugün</button><button data-p="w">Bu hafta</button><button data-p="m">Bu ay</button><button data-p="a">Tüm zamanlar</button></div>
     <ol id="list"></ol>
     <p id="mine"></p>
+    <div id="act" hidden><p id="aname"></p><div class="menurow"><button id="report" class="ghost">Şikayet et</button><button id="hide" class="ghost">Gizle</button></div><p id="amail"></p></div>
+    <button id="unhide" class="ghost" hidden>Gizlenenleri göster</button>
     <p id="net"></p>
     <button id="back" class="ghost">Geri</button>
   </div>
@@ -480,13 +487,19 @@ const skey=(name,df)=>df===1?name:name+'~'+df;
 function merge(doc,name,sc,df){name=skey(name,df);const out=JSON.parse(JSON.stringify(doc||{})),p=out.p||(out.p={}),e=p[name]||(p[name]={}),k=keys();for(const t in k)if(!e[t]||e[t].k!==k[t]||sc>e[t].s)e[t]={k:k[t],s:sc};return out}
 function rows(){const k=keys(),docs={...(remote||{})},local=load('hg-scores',null);
  if(local&&!remote)docs.local=local;
- const out=[];for(const id in docs)for(const key in (docs[id].p||{})){const [name,df='1']=key.split('~'),e=docs[id].p[key][tab];if(+df===rdiff&&e&&e.k===k[tab])out.push({name,s:+e.s||0,me:name===nick&&(id===uid||id==='local')})}
- return out.sort((a,b)=>b.s-a.s)}
-function row(x,i){const li=document.createElement('li');if(x.me)li.className='me';for(const t of[(i+1)+'.',badName(String(x.name).slice(0,3))?'***':String(x.name).slice(0,3),x.s]){const e=document.createElement('span');e.textContent=t;li.append(e)}return li}
+ const out=[];for(const id in docs)for(const key in (docs[id].p||{})){const [name,df='1']=key.split('~'),e=docs[id].p[key][tab];if(+df===rdiff&&e&&e.k===k[tab])out.push({id,name,s:+e.s||0,me:name===nick&&(id===uid||id==='local')})}
+ const hid=load('hg-block',[]);return out.filter(x=>x.me||!hid.includes(x.id+'|'+x.name)).sort((a,b)=>b.s-a.s)}
+function row(x,i){const li=document.createElement('li');if(x.me)li.className='me';else{li.className='tap';li.tabIndex=0;li.onclick=()=>pickRow(x);li.onkeydown=e=>{if(e.key==='Enter')pickRow(x)}}for(const t of[(i+1)+'.',badName(String(x.name).slice(0,3))?'***':String(x.name).slice(0,3),x.s]){const e=document.createElement('span');e.textContent=t;li.append(e)}return li}
+const MAIL='hovergun.destek@gmail.com';
+let picked=null;
+function pickRow(x){picked=x;const nm=badName(x.name)?'***':String(x.name).slice(0,3);$('aname').textContent=nm+' · '+x.s+' puan';$('amail').textContent='';$('act').hidden=false;$('act').scrollIntoView({block:'nearest'})}
+$('report').onclick=()=>{if(!picked)return;const info='İsim: '+picked.name+', skor: '+picked.s+', numara: '+picked.id;$('amail').textContent='Posta uygulaman açılmazsa '+MAIL+' adresine şunu gönder: '+info;location.href='mailto:'+MAIL+'?subject='+encodeURIComponent('HoverGun isim şikayeti')+'&body='+encodeURIComponent(info)};
+$('hide').onclick=()=>{if(!picked)return;keep('hg-block',[...load('hg-block',[]),picked.id+'|'+picked.name]);picked=null;$('act').hidden=true;board()};
+$('unhide').onclick=()=>{keep('hg-block',[]);board()};
 function board(){const all=rows(),top=tab==='a'?3:10,i=all.findIndex(x=>x.me);
  $('list').replaceChildren(...all.slice(0,top).map(row));
  $('mine').textContent=!all.length?'Henüz skor yok. İlk rekoru sen yaz.':i<0?'Bu listede henüz skorun yok.':'Senin yerin: '+(i+1)+'. / '+all.length+' oyuncu';
- $('net').textContent=netNote;
+ $('net').textContent=netNote;$('unhide').hidden=!load('hg-block',[]).length;
  [...document.querySelector('.dtabs').children].forEach((b,j)=>b.setAttribute('aria-pressed',j===rdiff));
  document.querySelectorAll('.ptabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===tab))}
 async function record(name,sc,df){if(sc<=0)return;keep('hg-scores',merge(load('hg-scores',null),name,sc,df));
@@ -543,9 +556,11 @@ function meta(kind){const p=profile(),box=$('mbody');box.replaceChildren();$('mt
   box.append(el('h2','Rozetler'));for(const [k,name,info] of BADGES){const row=el('div',null,'item'+(p.badges[k]?'':' off')),t=el('span');t.append(el('b',name),el('small',info));row.append(t,el('em',p.badges[k]?'★':'☆'));box.append(row)}
   const nx=RANKS.find(x=>x[0]>p.kills);box.append(el('p',nx?'Sıradaki rütbe: '+nx[1]+' ('+(nx[0]-p.kills)+' makine kaldı)':'En yüksek rütbedesin.'))}
  $('meta').hidden=false}
+const POLICY=[["Son güncelleme", "1 Ocak 2027"], ["Cihazında kalanlar", "Takma ismin, seçtiğin nişancı ve zorluk, ses ayarın, parçaların, yükseltmelerin, görevlerin ve skorların tarayıcında saklanır. Tarayıcı verilerini silersen bunlar da silinir."], ["Ortak sıralamaya gönderilenler", "Bir oyun bittiğinde 3 harfli takma ismin, zorluk derecesi, en iyi günlük, haftalık, aylık ve tüm zamanlar skorların, bunların tarihleri ve rastgele bir oyuncu numarası Google Firebase'e kaydedilir. Bu liste herkese açıktır. Takma isim olarak gerçek adının baş harflerini kullanmak zorunda değilsin."], ["Toplamadıklarımız", "Ad, e-posta, telefon, konum veya rehber istemiyoruz. Reklam ve izleme aracı kullanmıyoruz."], ["Başka hizmetler", "Oyun GitHub Pages üzerinde barınır, yazı tipi Google Fonts'tan, sıralama Google Firebase'den gelir. Bu hizmetler bağlantı sırasında IP adresin gibi teknik bilgileri kendi gizlilik kurallarına göre işleyebilir."], ["Silme ve şikayet", "Skorlarının silinmesini istemek veya uygunsuz bir ismi bildirmek için hovergun.destek@gmail.com adresine takma ismini yazıp gönder. Sıralamada bir isme dokunarak o oyuncuyu kendi cihazında gizleyebilirsin."], ["İletişim", "hovergun.destek@gmail.com"]];
+$('privacy').onclick=()=>{const box=$('mbody');$('mtitle').textContent='GİZLİLİK';box.replaceChildren(...POLICY.map(([h,t])=>{const q=el('p',null,'pol');q.append(el('b',h),el('span',t));return q}));$('meta').hidden=false};
 $('hangar').onclick=()=>meta('hangar');$('quests').onclick=()=>meta('quests');$('mback').onclick=()=>{$('meta').hidden=true;goals()};goals();daily();
-DIFFS.forEach((d,i)=>{const b=el('button',d.name);b.type='button';b.onclick=()=>{rdiff=i;board()};document.querySelector('.dtabs').append(b)});
-$('board').onclick=()=>{rdiff=diff;$('ranks').hidden=false;board();fbSync()};$('back').onclick=()=>$('ranks').hidden=true;
+DIFFS.forEach((d,i)=>{const b=el('button',d.name);b.type='button';b.onclick=()=>{rdiff=i;$('act').hidden=true;board()};document.querySelector('.dtabs').append(b)});
+$('board').onclick=()=>{$('act').hidden=true;rdiff=diff;$('ranks').hidden=false;board();fbSync()};$('back').onclick=()=>$('ranks').hidden=true;
 document.querySelectorAll('.ptabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.p;board()});
 // Uygunsuz 3 harfli isimler: girişte reddedilir, listede gizlenir
 const BAD=new Set('AMK AMQ AMC SIK SIC SKM SKS SKT YRK YRR GOT PIC OCC OC1 ORS IBN SEX FUK FUC FCK FUQ CUM ASS TIT DIK KKK NIG NGR FAG PKK HTL SS8 H88'.split(' '));
