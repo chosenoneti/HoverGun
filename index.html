@@ -144,6 +144,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--holo);outline-o
     <p id="einfo"></p>
     <p id="egoal"></p>
     <button id="again" disabled>Tekrar dene</button>
+    <button id="share" class="ghost" disabled>Skorumu paylaş</button>
     <button id="menu" class="ghost" disabled>Ana menü</button>
   </div>
   <div id="stats" class="screen" hidden>
@@ -242,8 +243,8 @@ function beep(f,d,type,v){if(!ac)return;const o=ac.createOscillator(),a=ac.creat
 const UPS=[{k:'mag',name:'Şarjör',info:'Seviye başına +10 mermi'},{k:'rel',name:'Reload',info:'Seviye başına %10 daha hızlı'},{k:'arm',name:'Gövde zırhı',info:'Seviye başına %6 daha az hasar'},{k:'orb',name:'Güç küresi',info:'Seviye başına %8 daha sık'}];
 const COST=[10,25,45,70,100];
 const RANKS=[[0,'Çaylak'],[100,'Nişancı'],[400,'Keskin Nişancı'],[1000,'Usta Nişancı'],[2500,'Baş Nişancı']];
-const BADGES=[['boss','Dev Avcısı','İlk dev makineyi indir'],['combo','Seri Katil Makine','25 seri yap'],['stage3','Tünelin Yarısı','3. etabı temizle'],['sharp','Iskasız El','Bir etabı en az %90 isabetle bitir'],['hundred','Yüzlük','Tek oyunda 100 makine vur'],['hard','Demir Sinir','Zor veya İmkansız\'da etap temizle'],['win','Zion Yolu Açık','Oyunu bitir']];
-BADGES[1][1]='Durdurulamaz';BADGES[6][1]='Tünelden Çıkış';
+const BADGES=[['boss','Dev Avcısı','İlk dev makineyi indir'],['combo','Seri Katil Makine','25 seri yap'],['stage3','Tünelin Yarısı','3. etabı temizle'],['sharp','Iskasız El','Bir etabı en az %90 isabetle bitir'],['hundred','Yüzlük','Tek oyunda 100 makine vur'],['hard','Demir Sinir','Zor veya İmkansız\'da etap temizle'],['win','Tünelden Çıkış','Oyunu bitir']];
+BADGES[1][1]='Durdurulamaz';
 const MISSIONS=[
  [{t:'kill',n:30,r:20,text:'30 makine vur'},{t:'kill',n:45,r:20,text:'45 makine vur'},{t:'game',n:3,r:20,text:'3 oyun oyna'}],
  [{t:'combo',n:12,r:30,text:'Iskalamadan 12 seri yap'},{t:'kill',n:100,r:30,text:'100 makine vur'},{t:'combo',n:18,r:30,text:'Iskalamadan 18 seri yap'}],
@@ -329,6 +330,7 @@ function shout(k,angry){lastSay=time;$('say').textContent=TEXT[k];$('radio').cla
 function hud(){$('score').textContent=score;$('wave').textContent=stage+'-'+level;$('clock').textContent=boss?'DEV':clockText(lt);const b=$('hull').firstChild;b.style.width=hull+'%';b.style.background=hull>35?'var(--holo)':'var(--danger)'}
 function start(){
  const v=clean($('nick').value);if(v.length<3){$('nick').value=v;$('nick').placeholder='3 harf';$('nick').focus();$('info').textContent='Önce 3 harfli oyuncu ismini yaz.';return}
+ if(badName(v)){$('nick').value='';$('nick').focus();$('info').textContent='Bu isim kullanılamıyor. Başka 3 harf yaz.';$('nick').placeholder='ABC';return}
  nick=v;$('nick').value=v;keep('hg-nick',v);paused=false;$('pause').disabled=false;
  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}
  drones=[];fx=[];pick=null;pickT=1;blasts=[];shake=0;freeze=msgT=0;stage=1;lt=20;gap=0;dying=0;$('end').hidden=true;score=0;hull=100;time=0;level=1;n=2;spawnT=1.2;misses=hits=idle=0;lastSay=0;size();run={kills:0,shots:0,reloads:0};all={kills:0,shots:0,reloads:0};inStats=false;$('stats').hidden=true;perk={mag:0,rel:1,arm:1,orb:1,combo:5};combo=0;boss=null;bossEnd=0;seen={};aim=[];ammo=MAG();reloading=0;warned=rushed=0;beatN=0;ammoHud();comboHud();for(const k in CLIPS)if(ac)decode(k).catch(()=>{});outro=0;intro('1. ETAP · BÖLÜM 1','Gemini koru!');shout('start');$('cover').hidden=true;running=true;last=performance.now();hud()}
@@ -480,7 +482,7 @@ function rows(){const k=keys(),docs={...(remote||{})},local=load('hg-scores',nul
  if(local&&!remote)docs.local=local;
  const out=[];for(const id in docs)for(const key in (docs[id].p||{})){const [name,df='1']=key.split('~'),e=docs[id].p[key][tab];if(+df===rdiff&&e&&e.k===k[tab])out.push({name,s:+e.s||0,me:name===nick&&(id===uid||id==='local')})}
  return out.sort((a,b)=>b.s-a.s)}
-function row(x,i){const li=document.createElement('li');if(x.me)li.className='me';for(const t of[(i+1)+'.',String(x.name).slice(0,3),x.s]){const e=document.createElement('span');e.textContent=t;li.append(e)}return li}
+function row(x,i){const li=document.createElement('li');if(x.me)li.className='me';for(const t of[(i+1)+'.',badName(String(x.name).slice(0,3))?'***':String(x.name).slice(0,3),x.s]){const e=document.createElement('span');e.textContent=t;li.append(e)}return li}
 function board(){const all=rows(),top=tab==='a'?3:10,i=all.findIndex(x=>x.me);
  $('list').replaceChildren(...all.slice(0,top).map(row));
  $('mine').textContent=!all.length?'Henüz skor yok. İlk rekoru sen yaz.':i<0?'Bu listede henüz skorun yok.':'Senin yerin: '+(i+1)+'. / '+all.length+' oyuncu';
@@ -545,15 +547,33 @@ $('hangar').onclick=()=>meta('hangar');$('quests').onclick=()=>meta('quests');$(
 DIFFS.forEach((d,i)=>{const b=el('button',d.name);b.type='button';b.onclick=()=>{rdiff=i;board()};document.querySelector('.dtabs').append(b)});
 $('board').onclick=()=>{rdiff=diff;$('ranks').hidden=false;board();fbSync()};$('back').onclick=()=>$('ranks').hidden=true;
 document.querySelectorAll('.ptabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.p;board()});
+// Uygunsuz 3 harfli isimler: girişte reddedilir, listede gizlenir
+const BAD=new Set('AMK AMQ AMC SIK SIC SKM SKS SKT YRK YRR GOT PIC OCC OC1 ORS IBN SEX FUK FUC FCK FUQ CUM ASS TIT DIK KKK NIG NGR FAG PKK HTL SS8 H88'.split(' '));
+const badName=v=>{const f=String(v).toLocaleUpperCase('tr').replace(/[İÖÜÇŞĞ01345]/g,c=>({'İ':'I','Ö':'O','Ü':'U','Ç':'C','Ş':'S','Ğ':'G','0':'O','1':'I','3':'E','4':'A','5':'S'})[c]);return BAD.has(f)||BAD.has(String(v).toUpperCase())};
 const clean=v=>v.toLocaleUpperCase('tr').replace(/[^A-ZÇĞİÖŞÜ0-9]/g,'').slice(0,3);
 $('nick').value=nick=clean(String(load('hg-nick','')));
 $('nick').oninput=e=>{if(!e.isComposing){e.target.value=clean(e.target.value)}e.target.placeholder='ABC'};
+const GAME_URL='https://chosenoneti.github.io/HoverGun/';
+let lastGame=null;
+function scoreCard(g0){const c=document.createElement('canvas');c.width=c.height=1080;const x=c.getContext('2d'),f=(w,z)=>w+' '+z+'px "Chakra Petch",system-ui,sans-serif';
+ x.fillStyle='#070b16';x.fillRect(0,0,1080,1080);x.strokeStyle='#2a5d7c';x.lineWidth=4;for(const r of[220,330,440]){x.beginPath();x.arc(540,560,r,0,7);x.stroke()}
+ x.textAlign='center';x.fillStyle='#6fe3ff';x.font=f(600,130);x.fillText('HOVERGUN',540,190);
+ x.fillStyle='#e4f4ff';x.font=f(400,52);x.fillText(g0.n+' · '+g0.d+' · '+g0.st+'. etap '+g0.lv+'. bölüm',540,330);
+ x.fillStyle='#ffb347';x.font=f(600,260);x.fillText(String(g0.s),540,660,940);
+ x.fillStyle='#e4f4ff';x.font=f(600,64);x.fillText('Geçebilir misin?',540,860);
+ x.fillStyle='#6fe3ff';x.font=f(400,38);x.fillText(GAME_URL.replace('https://','').replace(/\/$/,''),540,990);return c}
+function cardFile(g0){const b=atob(scoreCard(g0).toDataURL('image/png').split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new File([u],'hovergun-skor.png',{type:'image/png'})}
+$('share').onclick=async()=>{if(!lastGame)return;const text='HoverGun\'da '+lastGame.d+' zorlukta '+lastGame.s+' puan yaptım. Geçebilir misin? '+GAME_URL,btn=$('share');
+ try{const file=cardFile(lastGame);
+  if(navigator.share){if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file],text});else await navigator.share({text});return}}
+ catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(text);btn.textContent='Kopyalandı, yapıştırıp gönder'}catch(e){$('einfo').textContent=text;$('einfo').style.userSelect='text'}};
 function over(win){if(!running)return;running=false;boss=null;mission('game',1);const earned=Math.floor(score/50);profile().parts+=earned;saveProf();dying=0;$('pause').disabled=true;$('paused').hidden=true;
  const best=Math.max(0,...Object.entries((load('hg-scores',{}).p||{})).filter(([key])=>+(key.split('~')[1]||1)===diff).map(([,e])=>e).map(e=>e.a?e.a.s:0));
  shout(win?'win':score<300?'bad':'lose',!win);
  $('end').classList.toggle('win',!!win);$('etitle').textContent=win?'ZAFER!':'GAME OVER';$('ewho').textContent=nick+' · '+CHARS[who].name+' · '+D().name;$('escore').textContent=score;
  $('einfo').textContent='+'+earned+' parça · Rütben: '+rankName()+'. Ulaştığın yer: '+stage+'. etap, '+level+'. bölüm. Vurduğun makine: '+all.kills+', isabet: %'+rate(all)+'. '+(score>best?'Yeni rekor!':'Rekorun: '+best);
- $('end').hidden=false;$('again').disabled=$('menu').disabled=true;setTimeout(()=>$('again').disabled=$('menu').disabled=false,1500);
+ $('end').hidden=false;lastGame={s:score,d:D().name,n:nick,st:stage,lv:level};$('share').textContent='Skorumu paylaş';$('again').disabled=$('menu').disabled=$('share').disabled=true;setTimeout(()=>$('again').disabled=$('menu').disabled=$('share').disabled=false,1500);
  record(nick,score,diff);goals()}
 // Gemi düşünce önce patlamalar görünür, sonra GAME OVER ekranı gelir
 function crash(){boss=null;bossEnd=0;dying=1.8;drones=[];pick=null;freeze=0;note('GEMİ DÜŞTÜ!');msgT=1.8;say('low',true);$('pause').disabled=true;
